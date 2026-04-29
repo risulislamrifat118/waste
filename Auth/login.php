@@ -1,74 +1,64 @@
 <?php 
-    $page_title = "EcoWaste | Login";
-    include '../includes/navbar.php'; 
+    // Start session and process login BEFORE any HTML output
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
+    
     include '../dbConnection.php';
+    
+    $login_error = '';
+    
     if($_SERVER['REQUEST_METHOD'] == 'POST'){
         $email = trim($_POST['email']);
         $password = trim($_POST['password']);
 
-        $stmt = $pdo->query("
-        SELECT id, full_name, password, role
-        FROM users
-        WHERE email = '$email' ");
-
+        $stmt = $pdo->prepare("SELECT id, full_name, password, role FROM users WHERE email = ?");
+        $stmt->execute([$email]);
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
         
         if($user && password_verify($password, $user['password'])){
-             session_start();
+             $_SESSION['user_id'] = $user['id'];
+             $_SESSION['user_role'] = $user['role'];
+             $_SESSION['user_name'] = $user['full_name'];
+             
              if($user['role'] == 'ADMIN'){
-                $_SESSION['user_id'] = $user['id'];
-                $_SESSION['user_role'] = $user['role'];
-                $_SESSION['user_name'] = $user['full_name'];
-                 header("Location: /pages/Admin/AdminDashboard.php");
+                 header("Location: /wasteManagement/Waste-Management-System/pages/Admin/AdminDashboard.php");
                 exit();
             } elseif($user['role'] == 'COLLECTOR'){
-                $_SESSION['user_id'] = $user['id'];
-                $_SESSION['user_role'] = $user['role'];
-                header("Location: /pages/Collector/CollectorDashboard.php");
+                header("Location: /wasteManagement/Waste-Management-System/pages/Collector/CollectorDashboard.php");
                 exit();
-            } elseif($user['role'] == 'RECYCLE_CENTER'){
-                $_SESSION['user_id'] = $user['id'];
-                $_SESSION['user_role'] = $user['role'];
-                // header("Location: pages/Recycle-Center/dashboard.php");
+            } elseif($user['role'] == 'RESIDENT'){
+                 header("Location: /wasteManagement/Waste-Management-System/pages/Resident/ResidentPortal.php");
                 exit();
-            }elseif($user['role'] == 'RESIDENT'){
-                $_SESSION['user_id'] = $user['id'];
-                $_SESSION['user_role'] = $user['role'];
-                 header("Location: /pages/Resident/ResidentPortal.php");
+            } elseif($user['role'] == 'CENTER_CONTROLLER'){
+                 header("Location: /wasteManagement/Waste-Management-System/pages/Recycle-Center/WasteRequests.php");
                 exit();
-            }elseif($user['role'] == 'CENTER_CONTROLLER'){
-                $_SESSION['user_id'] = $user['id'];
-                $_SESSION['user_role'] = $user['role'];
-                 header("Location: /pages/Recycle-Center/WasteRequests.php");
-                exit();
+            } else {
+                $login_error = 'Invalid user role!';
             }
-            else {
-                echo "<script>alert('Invalid user role!');</script>";
-                exit();
-            }
-            //  $_SESSION['user_id'] = $user['id'];
-            //  $_SESSION['user_name'] = $user['full_name'];
-            //  $_SESSION['user_role'] = $user['role'];
-
-             echo "<script>alert('Login successful! Redirecting to home page...');</script>";
-            //  header("refresh:2;url=home.php");
         }else{
-            echo "<script>alert('Invalid email or password!');</script>";
+            $login_error = 'Invalid email or password!';
         }
-
     }
 
+    // Now include navbar (which outputs HTML)
+    $page_title = "EcoWaste | Login";
+    include '../includes/navbar.php'; 
 ?>
 
 <!-- Add login.css after the navbar include -->
 <link rel="stylesheet" href="styles/login.css">
 
-
-
 <div class="body">
     <div class="login-card">
         <h1>Log In</h1>
         <p class="subtitle">Please fill your details for log in</p>
+
+        <?php if ($login_error): ?>
+            <div style="background-color: #f8d7da; color: #721c24; padding: 10px; border-radius: 5px; margin-bottom: 15px;">
+                <?php echo $login_error; ?>
+            </div>
+        <?php endif; ?>
 
         <form method="POST" action="login.php">
             <input name="email" type="text" class="input-field" placeholder="Enter you email here" required>
@@ -79,7 +69,7 @@
             <button type="submit" class="login-btn">Log In</button>
         </form>
         <p class="footer-text">
-            Don't have an account? <a style="text-decoration: none;" href="/Auth/signup.php">Sign Up</a>
+            Don't have an account? <a style="text-decoration: none;" href="/wasteManagement/Waste-Management-System/Auth/signup.php">Sign Up</a>
         </p>
     </div>
 </div>
@@ -130,21 +120,6 @@ toggleBtn.addEventListener('click', () => {
 $('.forgot-password').addEventListener('click', e => {
     alert("🔑 Please contact support to reset your password!");
 });
-
-/* FORM SUBMIT VALIDATION */
-// const form = document.querySelector('form');
-// form.addEventListener('submit', e => {
-//     e.preventDefault();
-//     const username = form.querySelector('input[type="text"]').value.trim();
-//     const password = passwordInput.value.trim();
-
-//     if (!username || !password) {
-//         alert("⚠️ Please fill in both fields!");
-//         return;
-//     }
-
-//     // Demo success alert
-// });
 
 /* BUTTON ANIMATION ON CLICK */
 $('.login-btn').addEventListener('mousedown', () => {

@@ -3,7 +3,7 @@
       $host = 'localhost';
       $db   = 'ecowaste';
       $user = 'root';
-      $password = 12345678;
+      $password = '';
       $charset = 'utf8mb4';
 
       $dns = "mysql:host=$host;dbname=$db;charset=$charset";

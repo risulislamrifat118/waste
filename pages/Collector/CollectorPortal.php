@@ -1,23 +1,20 @@
 <?php 
-    session_start();
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
     if(!isset($_SESSION['user_id'])){
-       header("Location: /Auth/login.php");
+       header("Location: /wasteManagement/Waste-Management-System/Auth/login.php");
        exit();
     }
 
-    $page_title = "EcoWaste | Collector Portal";
-    include '../../includes/navbar.php'; 
     include '../../dbConnection.php';
     
-    $stmt = $pdo->query("
-        SELECT role
-        FROM users
-        WHERE id = '{$_SESSION['user_id']}'
-    ");
+    // Check role before any HTML output
+    $stmt = $pdo->prepare("SELECT role FROM users WHERE id = ?");
+    $stmt->execute([$_SESSION['user_id']]);
     $role = $stmt->fetch(PDO::FETCH_ASSOC);
     if($role['role'] != 'COLLECTOR'){
-        echo "<script>alert('Access denied. Collector role required. {$role['role']}');</script>";
-        header("Location: /Auth/login.php");
+        header("Location: /wasteManagement/Waste-Management-System/Auth/login.php");
         exit();
     }
     
@@ -185,6 +182,9 @@
     ");
 
     $row = $assignmentStmt->fetchAll(PDO::FETCH_ASSOC);
+
+    $page_title = "EcoWaste | Collector Portal";
+    include '../../includes/navbar.php'; 
 ?>
 
 <link rel="stylesheet" href="style.css">

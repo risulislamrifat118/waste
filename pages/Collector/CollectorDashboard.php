@@ -1,14 +1,14 @@
 <?php
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
 if (!isset($_SESSION['user_id'])) {
-    header("Location: /Auth/login.php");
+    header("Location: /wasteManagement/Waste-Management-System/Auth/login.php");
     exit();
 }
 
 include '../../dbConnection.php';
-$page_title = "EcoWaste | Collector Dashboard";
-include '../../includes/navbar.php';
 
 /*
   Remaining tasks logic:
@@ -29,6 +29,9 @@ $stmt->execute([
 
 $result = $stmt->fetch(PDO::FETCH_ASSOC);
 $remainingTasks = $result['remaining_tasks'];
+
+$page_title = "EcoWaste | Collector Dashboard";
+include '../../includes/navbar.php';
 ?>
 
 <link rel="stylesheet" href="collectorDashboard.css">

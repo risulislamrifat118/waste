@@ -1,26 +1,22 @@
 <?php 
-    session_start();
-    
-    $page_title = "EcoWaste | Task Management";
-    include '../../includes/navbar.php'; 
-    include '../../dbConnection.php';
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
 
     // Check if user is logged in
     if(!isset($_SESSION['user_id'])){
-       header("Location: /Auth/login.php");
+       header("Location: /wasteManagement/Waste-Management-System/Auth/login.php");
        exit();
     }
+    
+    include '../../dbConnection.php';
 
     // Check if user is ADMIN
-    $stmt = $pdo->query("
-        SELECT role
-        FROM users
-        WHERE id = '{$_SESSION['user_id']}'
-    ");
+    $stmt = $pdo->prepare("SELECT role FROM users WHERE id = ?");
+    $stmt->execute([$_SESSION['user_id']]);
     $role = $stmt->fetch(PDO::FETCH_ASSOC);
     if($role['role'] != 'ADMIN'){
-        echo "<script>alert('Access denied. ADMIN role required.');</script>";
-        header("Location: /Auth/login.php");
+        header("Location: /wasteManagement/Waste-Management-System/Auth/login.php");
         exit();
     }
     
@@ -112,6 +108,9 @@
     ORDER BY assigned_tasks ASC, u.full_name ASC
     ");
     $collectors = $collectorsStmt->fetchAll(PDO::FETCH_ASSOC);
+
+    $page_title = "EcoWaste | Task Management";
+    include '../../includes/navbar.php'; 
 ?>
 
 <style>

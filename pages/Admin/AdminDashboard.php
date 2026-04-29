@@ -1,26 +1,22 @@
 <?php 
-    session_start();
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
     
-    $page_title = "EcoWaste | Admin Dashboard";
-    include '../../includes/navbar.php'; 
-    include '../../dbConnection.php';
-
     // Check if user is logged in
     if(!isset($_SESSION['user_id'])){
-       header("Location: /Auth/login.php");
+       header("Location: /wasteManagement/Waste-Management-System/Auth/login.php");
        exit();
     }
 
+    include '../../dbConnection.php';
+
     // Check if user is ADMIN
-    $stmt = $pdo->query("
-        SELECT role
-        FROM users
-        WHERE id = '{$_SESSION['user_id']}'
-    ");
+    $stmt = $pdo->prepare("SELECT role FROM users WHERE id = ?");
+    $stmt->execute([$_SESSION['user_id']]);
     $role = $stmt->fetch(PDO::FETCH_ASSOC);
     if($role['role'] != 'ADMIN'){
-        echo "<script>alert('Access denied. ADMIN role required.');</script>";
-        header("Location: /Auth/login.php");
+        header("Location: /wasteManagement/Waste-Management-System/Auth/login.php");
         exit();
     }
     
@@ -32,7 +28,7 @@
     $todayTasksStmt = $pdo->query("
         SELECT COUNT(*) as total 
         FROM waste_requests 
-        WHERE DATE(pickup_date) = CURDATE() 
+        WHERE DATE(created_at) = CURDATE() 
         AND status != 'PENDING'
     ");
     $todayTasks = $todayTasksStmt->fetch(PDO::FETCH_ASSOC)['total'];
@@ -44,6 +40,9 @@
     // Get pending requests
     $pendingStmt = $pdo->query("SELECT COUNT(*) as total FROM waste_requests WHERE status = 'PENDING'");
     $pendingRequests = $pendingStmt->fetch(PDO::FETCH_ASSOC)['total'];
+
+    $page_title = "EcoWaste | Admin Dashboard";
+    include '../../includes/navbar.php'; 
 ?>
 
 <style>
@@ -150,8 +149,8 @@ body {
     <!-- SIDEBAR -->
     <div class="sidebar">
         <a class="active" href="AdminDashboard.php">Dashboard</a>
-        <a href="/pages/Admin/CollectorManagement.php">Collector Management</a>
-        <a href="/pages/Admin/TaskManagement.php">Task Management</a>
+        <a href="/wasteManagement/Waste-Management-System/pages/Admin/CollectorManagement.php">Collector Management</a>
+        <a href="/wasteManagement/Waste-Management-System/pages/Admin/TaskManagement.php">Task Management</a>
         <a href="AddRecyclingCenter.php">Add Recycling Center</a>
     </div>
 

@@ -303,7 +303,7 @@
     </div>
 
     <div class="hero-image">
-        <img src="/pages/HomePage/Images/image.png" alt="Reuse Reduce Recycle">
+        <img src="/wasteManagement/Waste-Management-System/pages/HomePage/Images/image.png" alt="Reuse Reduce Recycle">
     </div>
 </div>
 
@@ -318,7 +318,7 @@
 
     <div class="cards">
         <div class="card">
-            <img src="/pages/HomePage/Images/reduce.png" alt="img">
+            <img src="/wasteManagement/Waste-Management-System/pages/HomePage/Images/reduce.png" alt="img">
             <h3>Reduce</h3>
             <p>
                 Minimize waste generation by choosing products with less packaging
@@ -327,7 +327,7 @@
         </div>
 
         <div class="card">
-            <img src="/pages/HomePage/Images/reuse.png" alt="img">
+            <img src="/wasteManagement/Waste-Management-System/pages/HomePage/Images/reuse.png" alt="img">
             <h3>Reuse</h3>
             <p>
                 Give items a second life before discarding them. Donate unused goods
@@ -336,7 +336,7 @@
         </div>
 
         <div class="card">
-            <img src="/pages/HomePage/Images/recycle.png" alt="img">
+            <img src="/wasteManagement/Waste-Management-System/pages/HomePage/Images/recycle.png" alt="img">
             <h3>Recycle</h3>
             <p>
                 Transform waste into valuable resources by properly sorting materials
@@ -357,7 +357,7 @@
             <img src="https://cdn-icons-png.flaticon.com/512/2921/2921222.png" class="icon">
             <h4>Admin Portal</h4>
             <p>Manage system settings, users, and monitor overall operations.</p>
-            <a href="/pages/Admin/AdminDashboard.php" class="btn" style="text-decoration: none;">
+            <a href="/wasteManagement/Waste-Management-System/pages/Admin/AdminDashboard.php" class="btn" style="text-decoration: none;">
     Access Portal <span>→</span>
   </a>
         </div>
@@ -368,7 +368,7 @@
             <img src="https://cdn-icons-png.flaticon.com/512/3596/3596091.png" class="icon">
             <h4>Collector Portal</h4>
             <p>View assigned routes, update collection status, and manage tasks.</p>
-           <a href="/pages/Collector/CollectorPortal.php" class="btn" style="text-decoration: none;">
+           <a href="/wasteManagement/Waste-Management-System/pages/Collector/CollectorPortal.php" class="btn" style="text-decoration: none;">
     Access Portal <span>→</span>
   </a>
         </div>
@@ -379,7 +379,7 @@
             <img src="https://cdn-icons-png.flaticon.com/512/1077/1077063.png" class="icon">
             <h4>Resident Portal</h4>
             <p>Schedule pickups, report issues, and track collection history.</p>
-            <a href="/pages/Resident/ResidentPortal.php" class="btn" style="text-decoration: none;">
+            <a href="/wasteManagement/Waste-Management-System/pages/Resident/ResidentPortal.php" class="btn" style="text-decoration: none;">
     Access Portal <span>→</span>
   </a>
         </div>
@@ -390,7 +390,7 @@
             <img src="https://cdn-icons-png.flaticon.com/512/3050/3050525.png" class="icon">
             <h4>Recycling Center</h4>
             <p>Manage inventory, track processing, and coordinate pickups.</p>
-            <a href="/pages/Recycle-Center/" class="btn" style="text-decoration: none;">
+            <a href="/wasteManagement/Waste-Management-System/pages/Recycle-Center/" class="btn" style="text-decoration: none;">
     Access Portal <span>→</span>
   </a>
         </div>

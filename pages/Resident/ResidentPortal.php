@@ -1,27 +1,20 @@
 <?php 
-    session_start();
-    
-    $page_title = "EcoWaste | Resident Portal";
-    include '../../includes/navbar.php'; 
-    include '../../dbConnection.php';
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
 
-    // Check if user is logged in
     if(!isset($_SESSION['user_id'])){
-       header("Location: /Auth/login.php");
+       header("Location: /wasteManagement/Waste-Management-System/Auth/login.php");
        exit();
     }
-    
 
-    // Check if user is RESIDENT
-    $stmt = $pdo->query("
-        SELECT role
-        FROM users
-        WHERE id = '{$_SESSION['user_id']}'
-    ");
+    include '../../dbConnection.php';
+
+    $stmt = $pdo->prepare("SELECT role FROM users WHERE id = ?");
+    $stmt->execute([$_SESSION['user_id']]);
     $role = $stmt->fetch(PDO::FETCH_ASSOC);
     if($role['role'] != 'RESIDENT'){
-        echo "<script>alert('Access denied. RESIDENT role required.');</script>";
-        header("Location: /Auth/login.php");
+        header("Location: /wasteManagement/Waste-Management-System/Auth/login.php");
         exit();
     }
     
@@ -40,36 +33,44 @@
         $request_type = $_POST['request_type'];
         $frequency = $_POST['frequency'];
         $pickup_date = $_POST['pickup_date'];
-        $zone_name = $_POST['zone_name'];
-        $collection_location = $_POST['collection_location'];
+        $zone_name = $_POST['zone_name'] ?? '';
+        $collection_location = $_POST['collection_location'] ?? '';
         $estimated_weight = $_POST['estimated_weight'];
+        $waste_type_id = !empty($_POST['waste_type_id']) ? $_POST['waste_type_id'] : null;
         
         try {
-            $zoneStmt = $pdo->prepare("SELECT id FROM zones WHERE zone_name = ?");
-            $zoneStmt->execute([$zone_name]);
-            $zone = $zoneStmt->fetch(PDO::FETCH_ASSOC);
-            
-            if($zone){
-                $centerStmt = $pdo->prepare("SELECT id FROM recycling_centers WHERE zone_id = ? LIMIT 1");
-                $centerStmt->execute([$zone['id']]);
-                $center = $centerStmt->fetch(PDO::FETCH_ASSOC);
+            // Find center: first try by zone, then fallback to any center
+            $center = null;
+            if(!empty($zone_name)){
+                $zoneStmt = $pdo->prepare("SELECT id FROM zones WHERE zone_name = ?");
+                $zoneStmt->execute([$zone_name]);
+                $zone = $zoneStmt->fetch(PDO::FETCH_ASSOC);
                 
-                if($center){
-                    $insertRequest = $pdo->prepare("
-                        INSERT INTO waste_requests (resident_id, request_type, frequency, pickup_date, collection_location, center_id, estimated_weight, status, created_at) 
-                        VALUES (?, ?, ?, ?, ?, ?, ?, 'PENDING', NOW())
-                    ");
-                    if($insertRequest->execute([$_SESSION['user_id'], $request_type, $frequency, $pickup_date, $collection_location, $center['id'], $estimated_weight])){
-                        // Store message in the session memory instead of the URL
-                        $_SESSION['show_alert'] = "Pickup request submitted successfully!";
-                        
-                        // Redirect to the clean URL (without ?success=1)
-                        header("Location: " . $_SERVER['PHP_SELF']);
-                        exit();
-                    }
-                } else {
-                    echo "<script>alert('No recycling center found for selected zone.');</script>";
+                if($zone){
+                    $centerStmt = $pdo->prepare("SELECT id FROM recycling_centers WHERE zone_id = ? LIMIT 1");
+                    $centerStmt->execute([$zone['id']]);
+                    $center = $centerStmt->fetch(PDO::FETCH_ASSOC);
                 }
+            }
+            
+            // Fallback: get any available center
+            if(!$center){
+                $centerStmt = $pdo->query("SELECT id FROM recycling_centers LIMIT 1");
+                $center = $centerStmt->fetch(PDO::FETCH_ASSOC);
+            }
+            
+            if($center){
+                $insertRequest = $pdo->prepare("
+                    INSERT INTO waste_requests (resident_id, center_id, waste_type_id, request_type, estimated_weight, frequency, collection_location, pickup_date, status, created_at) 
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', NOW())
+                ");
+                if($insertRequest->execute([$_SESSION['user_id'], $center['id'], $waste_type_id, $request_type, $estimated_weight, $frequency, $collection_location, $pickup_date])){
+                    $_SESSION['show_alert'] = "Pickup request submitted successfully!";
+                    header("Location: " . $_SERVER['PHP_SELF']);
+                    exit();
+                }
+            } else {
+                echo "<script>alert('No recycling center available. Please try again later.');</script>";
             }
         } catch(Exception $e) {
             echo "<script>alert('Error: " . addslashes($e->getMessage()) . "');</script>";
@@ -134,6 +135,8 @@
         $photosStmt->execute([$latestRequest['id']]);
         $photos = $photosStmt->fetchAll(PDO::FETCH_ASSOC);
     }
+    $page_title = "EcoWaste | Resident Portal";
+    include '../../includes/navbar.php'; 
 ?>
 
 <!DOCTYPE html>
@@ -376,47 +379,66 @@ button:hover {
 
 <div class="container">
 
-    <!-- Pickup Location -->
-    <div class="card">
-        <h3>Pickup Location</h3>
-        <label>Select Zone</label>
-        <select name="zone_name" id="zoneSelect" required>
-            <option value="">-- Select Zone --</option>
-            <?php foreach($zones as $zone): ?>
-                <option value="<?= htmlspecialchars($zone['zone_name']) ?>"><?= htmlspecialchars($zone['zone_name']) ?></option>
-            <?php endforeach; ?>
-        </select>
-        
-        <label>Detailed Address</label>
-        <input type="text" name="collection_location" id="locationInput" placeholder="Enter detailed pickup address" required>
-    </div>
-
     <!-- Pickup Request -->
-    <div class="card">
-        <h3>Pickup Request</h3>
+    <div class="card" style="grid-column: span 2;">
+        <h3>Request Waste Pickup</h3>
         <form method="POST">
-            <label>Request Type</label>
-            <select name="request_type" required>
-                <option value="NORMAL">Normal</option>
-                <option value="EMERGENCY">Emergency</option>
-            </select>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <div>
+                    <label>Select Zone</label>
+                    <select name="zone_name" required>
+                        <option value="">-- Select Zone --</option>
+                        <?php foreach($zones as $zone): ?>
+                            <option value="<?= htmlspecialchars($zone['zone_name']) ?>"><?= htmlspecialchars($zone['zone_name']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
 
-            <label>Frequency</label>
-            <select name="frequency" required>
-                <option value="ONCE">Once</option>
-                <option value="DAILY">Daily</option>
-                <option value="WEEKLY">Weekly</option>
-            </select>
+                <div>
+                    <label>Detailed Address</label>
+                    <input type="text" name="collection_location" placeholder="Enter detailed pickup address" required>
+                </div>
 
-            <label>Pickup Date</label>
-            <input type="date" name="pickup_date" required>
+                <div>
+                    <label>Request Type</label>
+                    <select name="request_type" required>
+                        <option value="NORMAL">Normal</option>
+                        <option value="EMERGENCY">Emergency</option>
+                    </select>
+                </div>
 
-            <label>Estimated Weight (kg)</label>
-            <input type="number" name="estimated_weight" placeholder="Enter weight in kg" step="0.1" min="0" required>
+                <div>
+                    <label>Waste Type</label>
+                    <select name="waste_type_id">
+                        <option value="">-- Select Type --</option>
+                        <option value="1">Household</option>
+                        <option value="2">Plastic</option>
+                        <option value="3">Food Waste</option>
+                        <option value="4">Electronic</option>
+                    </select>
+                </div>
 
-            <input type="hidden" name="zone_name" id="hiddenZoneName" value="">
-            <input type="hidden" name="collection_location" id="hiddenLocation" value="">
+                <div>
+                    <label>Frequency</label>
+                    <select name="frequency" required>
+                        <option value="ONE_TIME">One Time</option>
+                        <option value="DAILY">Daily</option>
+                        <option value="WEEKLY">Weekly</option>
+                    </select>
+                </div>
 
+                <div>
+                    <label>Pickup Date</label>
+                    <input type="date" name="pickup_date" required>
+                </div>
+
+                <div>
+                    <label>Estimated Weight (kg)</label>
+                    <input type="number" name="estimated_weight" placeholder="Enter weight in kg" step="0.1" min="0" required>
+                </div>
+            </div>
+
+            <br>
             <button type="submit" name="submit_request">Request Pickup</button>
         </form>
     </div>
@@ -484,7 +506,7 @@ button:hover {
                 <?php foreach($photos as $photo): ?>
                     <div class="photo-item">
                         <img src="<?= htmlspecialchars($photo['image_path']) ?>" alt="Collection Proof" onclick="window.open(this.src, '_blank')">
-                        <div class="photo-date"><?= date('M d, Y h:i A',) ?></div>
+                        <div class="photo-date"><?= date('M d, Y h:i A') ?></div>
                     </div>
                 <?php endforeach; ?>
             </div>
@@ -495,16 +517,8 @@ button:hover {
 
 </div>
 
-<script>
-// Sync zone and location from first card to second card
-document.getElementById('zoneSelect').addEventListener('change', function() {
-    document.getElementById('hiddenZoneName').value = this.value;
-});
 
-document.getElementById('locationInput').addEventListener('input', function() {
-    document.getElementById('hiddenLocation').value = this.value;
-});
-</script>
+
 
 <?php include '../../includes/footer.php'; ?>
 

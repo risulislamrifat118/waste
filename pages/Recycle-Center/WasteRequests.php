@@ -1,26 +1,20 @@
 <?php 
-    session_start();
-    
-    $page_title = "EcoWaste | Waste Requests";
-    include '../../includes/navbar.php'; 
-    include '../../dbConnection.php';
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
 
-    // Check if user is logged in
     if(!isset($_SESSION['user_id'])){
-       header("Location: /Auth/login.php");
+       header("Location: /wasteManagement/Waste-Management-System/Auth/login.php");
        exit();
     }
 
-    // Check if user is CENTER_CONTROLLER
-    $stmt = $pdo->query("
-        SELECT role
-        FROM users
-        WHERE id = '{$_SESSION['user_id']}'
-    ");
+    include '../../dbConnection.php';
+
+    $stmt = $pdo->prepare("SELECT role FROM users WHERE id = ?");
+    $stmt->execute([$_SESSION['user_id']]);
     $role = $stmt->fetch(PDO::FETCH_ASSOC);
     if($role['role'] != 'CENTER_CONTROLLER'){
-        echo "<script>alert('Access denied. CENTER_CONTROLLER role required.');</script>";
-        header("Location: /Auth/login.php");
+        header("Location: /wasteManagement/Waste-Management-System/Auth/login.php");
         exit();
     }
     
@@ -65,6 +59,9 @@
     ");
     $requestsStmt->execute([$center['id']]);
     $requests = $requestsStmt->fetchAll(PDO::FETCH_ASSOC);
+
+    $page_title = "EcoWaste | Waste Requests";
+    include '../../includes/navbar.php'; 
 ?>
 
 <style>
